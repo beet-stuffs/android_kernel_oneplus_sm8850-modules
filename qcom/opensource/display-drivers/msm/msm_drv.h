@@ -1277,6 +1277,15 @@ enum msm_disp_op {
 	MSM_DISP_OP_MAX,
 };
 
+struct msm_idle {
+	u32 timeout_ms;
+	u32 encoder_mask;
+	u32 active_mask;
+
+	spinlock_t lock;
+	struct delayed_work work;
+};
+
 struct msm_drm_private {
 
 	struct drm_device *dev;
@@ -1394,6 +1403,8 @@ struct msm_drm_private {
 
 	/* whether registered and drm_dev_unregister should be called */
 	bool registered;
+
+	struct msm_idle idle;
 
 	/* msm drv debug root node */
 	struct dentry *debug_root;
@@ -1675,6 +1686,7 @@ struct msm_dsi;
  */
 void msm_mode_object_event_notify(struct drm_mode_object *obj,
 		struct drm_device *dev, struct drm_event *event, u8 *payload);
+void msm_idle_set_state(struct drm_encoder *encoder, bool active);
 #if IS_ENABLED(CONFIG_DRM_MSM_DSI)
 static inline void __init msm_dsi_register(void)
 {
