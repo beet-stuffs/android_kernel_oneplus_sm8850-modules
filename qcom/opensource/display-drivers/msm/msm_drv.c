@@ -56,6 +56,7 @@
 #endif
 
 #include "msm_drv.h"
+#include "sde/sde_encoder.h"
 #include "msm_gem.h"
 #include "msm_kms.h"
 #include "msm_mmu.h"
@@ -94,7 +95,7 @@
 #endif
 
 #define IDLE_ENCODER_MASK_DEFAULT	~0U
-#define IDLE_TIMEOUT_MS_DEFAULT		100
+#define IDLE_TIMEOUT_MS_DEFAULT		(100 - IDLE_POWERCOLLAPSE_DURATION)
 
 #define msm_wait_event_timeout(waitq, cond, timeout_ms, ret)		\
 	do {								\
