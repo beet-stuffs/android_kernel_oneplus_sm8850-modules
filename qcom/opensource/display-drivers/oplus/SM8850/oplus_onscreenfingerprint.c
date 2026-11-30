@@ -4039,10 +4039,21 @@ int oplus_ofp_aod_off_backlight_recovery(void *sde_encoder_virt)
 	return rc;
 }
 
+/*
+ * Nothing in our userspace tags the AOD layer or sets the ultra low power AOD mode, so the first
+ * AOD redraw would switch the panel out of it again. With this set, being in AOD is enough: the
+ * panel stays in ultra low power AOD through redraws and leaves it on AOD exit or in HBM.
+ */
+static bool ulp_aod_untagged = true;
+module_param(ulp_aod_untagged, bool, 0644);
+MODULE_PARM_DESC(ulp_aod_untagged,
+		"Use ultra low power AOD whenever in AOD, without the AOD layer tag or mode setting");
+
 int oplus_ofp_ultra_low_power_aod_update(void *sde_encoder_virt)
 {
 	int rc = 0;
 	uint64_t hbm_enable = 0;
+	bool aod_layer, ulp_mode;
 	struct sde_encoder_virt *sde_enc = sde_encoder_virt;
 	struct sde_connector *c_conn = NULL;
 	struct dsi_display *display = NULL;
@@ -4088,10 +4099,10 @@ int oplus_ofp_ultra_low_power_aod_update(void *sde_encoder_virt)
 	OPLUS_OFP_TRACE_BEGIN("oplus_ofp_ultra_low_power_aod_update");
 
 	hbm_enable = sde_connector_get_property(c_conn->base.state, CONNECTOR_PROP_HBM_ENABLE);
+	aod_layer = (hbm_enable & OPLUS_OFP_PROPERTY_AOD_LAYER) || ulp_aod_untagged;
+	ulp_mode = p_oplus_ofp_params->ultra_low_power_aod_mode || ulp_aod_untagged;
 
-	if (!(hbm_enable & OPLUS_OFP_PROPERTY_ICON_LAYER)
-		&& (hbm_enable & OPLUS_OFP_PROPERTY_AOD_LAYER)
-			&& p_oplus_ofp_params->ultra_low_power_aod_mode) {
+	if (!(hbm_enable & OPLUS_OFP_PROPERTY_ICON_LAYER) && aod_layer && ulp_mode) {
 		/* when icon layer disappear, enable ultra low power aod immediately */
 		if (!p_oplus_ofp_params->ultra_low_power_aod_state) {
 			OFP_INFO("update ultra low power aod on\n");
