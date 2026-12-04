@@ -3773,6 +3773,17 @@ void oplus_ofp_aod_off_set_work_handler(struct work_struct *work_item)
 	return;
 }
 
+/*
+ * The ultrasonic sensor doesn't need the screen lit, so there's no reason to leave AOD on
+ * finger-down. Leaving it early switches the panel out of its low-power mode while the AOD frame
+ * is still shown, which looks like the clock changes brightness and gamma under the finger. With
+ * this set, stay in AOD and exit with the wake, together with the new content.
+ */
+static bool aod_unlock_defer_exit = true;
+module_param(aod_unlock_defer_exit, bool, 0644);
+MODULE_PARM_DESC(aod_unlock_defer_exit,
+		"Ultrasonic FOD: stay in AOD on finger-down and exit with the wake");
+
 static int oplus_ofp_aod_off_set(void)
 {
 	struct oplus_ofp_params *p_oplus_ofp_params = oplus_ofp_get_params(oplus_ofp_display_id);
@@ -3791,6 +3802,11 @@ static int oplus_ofp_aod_off_set(void)
 
 	if (oplus_ofp_get_hbm_state()) {
 		OFP_DEBUG("ignore aod off setting in hbm state\n");
+		return 0;
+	}
+
+	if (aod_unlock_defer_exit && oplus_ofp_ultrasonic_is_enabled()) {
+		OFP_DEBUG("ultrasonic: stay in aod until the wake\n");
 		return 0;
 	}
 
